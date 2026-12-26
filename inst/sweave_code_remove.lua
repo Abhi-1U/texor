@@ -6,32 +6,45 @@ local P, S, R, Cf, Cc, Ct, V, Cs, Cg, Cb, B, C, Cmt =
   lpeg.P, lpeg.S, lpeg.R, lpeg.Cf, lpeg.Cc, lpeg.Ct, lpeg.V,
   lpeg.Cs, lpeg.Cg, lpeg.Cb, lpeg.B, lpeg.C, lpeg.Cmt
 
-local whitespacechar = S(" \t\r\n")
 local spacechar = S(" \t")
 local newline = P"\r"^-1 * P"\n"
-local blankline = spacechar^0 * newline
-local codeblockstart = P"<<"
+local nonnewline = P(1) - S("\r\n")
+local line_start = B(P"\n") + -B(1)
+local line = nonnewline^1 * (newline + -P(1)) + newline
+local verbatim_env = line_start
+                        * spacechar^0
+                        * P"\\begin{verbatim" * P"*"^-1 * P"}"
+                        * (P(1) - (line_start * spacechar^0 * P"\\end{verbatim" * P"*"^-1 * P"}"))^0
+                        * line_start
+                        * spacechar^0
+                        * P"\\end{verbatim" * P"*"^-1 * P"}"
+                        * nonnewline^0
+                        * (newline + -P(1))
+local codeblockstart = line_start
+                        * P"<<"
                         * spacechar^0 -- Ignore spaces
-                        * C((P(1) - P(spacechar^0 * P">>="))^0) -- Capture attributes between << and >>=
+                        * C((nonnewline - (spacechar^0 * P">>="))^0) -- Capture attributes between << and >>=
                         * spacechar^0 -- Ignore spaces
-                        * ">>="
+                        * P">>="
+                        * nonnewline^0
+                        * newline
+local codeblockend = line_start
+                        * P"@"
+                        * ((spacechar * nonnewline^0) + (P"%" * nonnewline^0))^-1
+                        * (newline + -P(1))
 
 -- Grammar
 G = P{ "Pandoc",
     Pandoc = Ct(V"Block"^0) / pandoc.Pandoc;
-    Block = blankline^0
-          * ( V"CodeBlock"
-            + V"Para");
-    Para = P(P(1) - codeblockstart)^1
-            * newline^0
+    Block = V"CodeBlock"
+            + V"Para";
+    Para = C((verbatim_env + (line - V"CodeBlock"))^1)
             / function(text)
               return pandoc.RawBlock("latex", text)
             end;
     CodeBlock = codeblockstart
-                * blankline
-                * C((1 - (newline * P"@"))^0) -- Capture codes between << >>= and @
-                * newline
-                * P"@"
+                * C((line - codeblockend)^0) -- Capture codes between << >>= and @
+                * codeblockend
                 / function(attributes, code) -- Return a CodeBlock with the captured attributes and codes
                   return pandoc.RawBlock("latex", "\\Rcodeplaceholder{}")
                   end;

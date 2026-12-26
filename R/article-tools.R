@@ -172,12 +172,13 @@ convert_to_markdown <- function(article_dir, kable_tab = TRUE, autonumber_eq = F
     else {
         #pass
     }
+    has_bib <- length(list.files(article_dir, pattern = "\\.bib$", recursive = TRUE)) > 0
     rmarkdown::pandoc_convert(input_file_path,
                               from = "latex",
                               to = output_format,
                               options = pandoc_opt,
                               output = md_file_path,
-                              citeproc = TRUE,
+                              citeproc = has_bib,
                               verbose = TRUE)
     # post conversion process
     tex_file_path <- paste(article_dir,
@@ -498,12 +499,13 @@ convert_to_native <- function(article_dir, autonumber_eq = FALSE) {
     else {
         #pass
     }
+    has_bib <- length(list.files(article_dir, pattern = "\\.bib$", recursive = TRUE)) > 0
     rmarkdown::pandoc_convert(input_file_path,
                               from = "latex",
                               to = output_format,
                               options = pandoc_opt,
                               output = md_file_path,
-                              citeproc = TRUE,
+                              citeproc = has_bib,
                               verbose = TRUE)
     # post conversion process
     tex_file_path <- paste(article_dir,

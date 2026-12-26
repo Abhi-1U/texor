@@ -20,7 +20,7 @@ end
 function Image(img)
     local img_extension = GetFileExtension(img.src)
     if not img_extension then
-        local new_src = img_old_src .. ".png"
+        local new_src = img.src .. ".png"
         img.src = new_src
     end
     if(checkPDFextension(img.src)) then
